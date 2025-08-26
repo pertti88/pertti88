@@ -4,11 +4,28 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.widget.Button
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import java.util.*
 
 class MainActivity : AppCompatActivity() {
+
+    private val speechRecognitionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data: Intent? = result.data
+            val results = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (results != null && results.isNotEmpty()) {
+                val textToAdd = results[0]
+                android.widget.Toast.makeText(this, "Tap on the image to place the note", android.widget.Toast.LENGTH_SHORT).show()
+                drawableImageView.onTextNotePlaced = { x, y ->
+                    drawableImageView.addTextNote(textToAdd, x, y)
+                    drawableImageView.onTextNotePlaced = null
+                }
+            }
+        }
+    }
 
     private var pdfRenderer: android.graphics.pdf.PdfRenderer? = null
     private var currentPage: android.graphics.pdf.PdfRenderer.Page? = null
@@ -64,6 +81,16 @@ class MainActivity : AppCompatActivity() {
         val saveButton: Button = findViewById(R.id.save_button)
         saveButton.setOnClickListener {
             saveDrawing()
+        }
+
+        val addNoteButton: Button = findViewById(R.id.add_note_button)
+        addNoteButton.setOnClickListener {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to add a note")
+            }
+            speechRecognitionLauncher.launch(intent)
         }
     }
 
